@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprende ajedrez</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23b02a5b' d='M12 21C-6 9 6-3 12 6c6-9 18 3 0 15z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="portada">
+  <p class="marca">Aprende ajedrez</p>
+  <div class="avance">
+    <span id="avanceTexto"></span>
+    <progress id="avance" value="0" max="1" aria-label="Lecciones visitadas"></progress>
+  </div>
+</header>
+
+<div class="marco">
+  <nav aria-label="Lecciones"><ol id="indice"></ol></nav>
+
+  <main id="hoja" tabindex="-1">
+    <div id="leccion" class="leccion">
+      <section class="lectura">
+        <h1 id="titulo"></h1>
+        <div id="texto"></div>
+        <div id="figuras" class="figuras"></div>
+      </section>
+
+      <section class="practica" id="practica" aria-label="Actividad">
+        <div id="pestanas" class="pestanas"></div>
+        <p id="orden" class="orden"></p>
+        <div class="zona-tablero" id="zonaTablero">
+          <div id="tablero" class="tablero" role="group" aria-label="Tablero de ajedrez"></div>
+          <div id="coronar" class="coronar" hidden></div>
+        </div>
+        <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
+        <div id="controles" class="controles"></div>
+        <ol id="jugadas" class="jugadas"></ol>
+        <div id="quiz"></div>
+      </section>
+    </div>
+
+    <section id="final" class="final" hidden></section>
+
+    <div class="pasos">
+      <button type="button" id="anterior" class="boton suave">Anterior</button>
+      <button type="button" id="siguiente" class="boton">Siguiente</button>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
