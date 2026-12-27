@@ -7,8 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import ajedrez
-from lecciones import LECCIONES
+from api import atender
 
 CARPETA = Path(__file__).resolve().parent / "static"
 PUERTO = 8753
@@ -31,21 +30,13 @@ class Pagina(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/lecciones":
-            return self.responder(LECCIONES)
+            return self.responder(atender("lecciones", {}))
         return super().do_GET()
 
     def do_POST(self):
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            historia = d.get("historia", [])
-            if self.path == "/api/posicion":
-                r = ajedrez.resumen(ajedrez.leer_fen(d["fen"]), historia)
-            elif self.path == "/api/mover":
-                r = ajedrez.mover(d["fen"], d["de"], d["a"], d.get("nueva", ""), historia)
-            elif self.path == "/api/computadora":
-                r = ajedrez.elegir(d["fen"], d.get("nivel", "facil"), historia)
-            else:
-                return self.responder({"error": "No existe"}, 404)
+            r = atender(self.path.removeprefix("/api/"), d)
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
             return self.responder({"error": str(error)}, 400)
         return self.responder(r)

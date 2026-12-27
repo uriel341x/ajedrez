@@ -41,7 +41,34 @@ function piezasDeFen(fen) {
   return t;
 }
 
+// En tu computadora responde app.py. Publicada en internet, Python corre en el navegador.
+const ES_LOCAL = ["127.0.0.1", "localhost"].includes(location.hostname) && !location.search.includes("web");
+let motor = null;
+const pendientes = new Map();
+let pedido = 0;
+
+function pedirAlMotor(ruta, datos) {
+  if (!motor) {
+    motor = new Worker("motor.js");
+    motor.onmessage = ({ data }) => {
+      const p = pendientes.get(data.id);
+      pendientes.delete(data.id);
+      if (data.error) p.reject(new Error(data.error));
+      else p.resolve(JSON.parse(data.json));
+    };
+    motor.onerror = () => {
+      pendientes.forEach((p) => p.reject(new Error("No se pudo cargar Python")));
+      pendientes.clear();
+    };
+  }
+  return new Promise((resolve, reject) => {
+    pendientes.set(++pedido, { resolve, reject });
+    motor.postMessage({ id: pedido, ruta, datos });
+  });
+}
+
 async function api(ruta, datos) {
+  if (!ES_LOCAL) return pedirAlMotor(ruta, datos);
   const r = await fetch("/api/" + ruta, datos && { method: "POST", body: JSON.stringify(datos) });
   const json = await r.json();
   if (!r.ok) throw new Error(json.error);
@@ -200,7 +227,7 @@ async function cargarPosicion(fen) {
     sinConexion();
   }
 }
-const sinConexion = () => decir("No hay conexión con el programa. Comprueba que la ventana de app.py siga abierta.", "mal");
+const sinConexion = () => decir(ES_LOCAL ? "No hay conexión con el programa. Comprueba que la ventana de app.py siga abierta." : "Algo falló. Vuelve a cargar la página.", "mal");
 
 function pintarTablero() {
   const pos = act.pos;
@@ -511,11 +538,12 @@ window.addEventListener("hashchange", () => {
   if (i >= 0 && i !== actual) irA(i);
 });
 
+$("titulo").textContent = "Preparando el tablero…";
 api("lecciones").then((datos) => {
   lecciones = datos;
   const i = lecciones.findIndex((l) => "#" + l.id === location.hash);
   irA(Math.max(i, 0), false);
 }).catch(() => {
   $("titulo").textContent = "No se pudo cargar";
-  $("texto").textContent = "Abre la página con «Abrir ajedrez» o con python app.py, y deja esa ventana abierta.";
+  $("texto").textContent = ES_LOCAL ? "Abre la página con «Abrir ajedrez» o con python app.py, y deja esa ventana abierta." : "Revisa tu conexión a internet y vuelve a cargar la página.";
 });
