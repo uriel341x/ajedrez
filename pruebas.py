@@ -77,6 +77,20 @@ class Ejercicios(unittest.TestCase):
             else:
                 self.fail("Sin solución: " + reto["fen"])
 
+    def test_flechas_de_los_diagramas(self):
+        for leccion in LECCIONES:
+            for f in leccion["figuras"]:
+                for flecha in f["flechas"]:
+                    de, hasta = flecha.removeprefix("x:").split("-")
+                    e = a.leer_fen(f["fen"])
+                    e["turno"] = a.color(e["tablero"][a.indice(de)])
+                    destinos = [j[1] for j in a._seudolegales(e) if j[0] == a.indice(de)]
+                    self.assertIn(a.indice(hasta), destinos, (leccion["id"], flecha))
+
+    def test_diagrama_de_mate(self):
+        ganar = next(l for l in LECCIONES if l["id"] == "ganar")
+        self.assertEqual(a.estado(a.leer_fen(ganar["figuras"][1]["fen"])), "mate")
+
 
 if __name__ == "__main__":
     unittest.main()

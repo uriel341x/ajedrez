@@ -168,8 +168,36 @@ function pintarFigura(f) {
   });
   const pie = document.createElement("figcaption");
   pie.textContent = f.pie;
-  figura.append(tablero, pie);
+  const marco = document.createElement("div");
+  marco.className = "diagrama";
+  marco.append(tablero);
+  marco.insertAdjacentHTML("beforeend", dibujarFlechas(f.flechas));
+  figura.append(marco, pie);
   return figura;
+}
+
+// Flechas sobre un diagrama. El caballo dibuja su L: primero el tramo largo.
+function dibujarFlechas(flechas) {
+  const centro = (c) => [COLUMNAS.indexOf(c[0]) + 0.5, 8 - +c[1] + 0.5];
+  const trazos = flechas.map((f) => {
+    const captura = f.startsWith("x:");
+    const [de, a] = f.replace("x:", "").split("-").map(centro);
+    const dx = Math.abs(a[0] - de[0]);
+    const dy = Math.abs(a[1] - de[1]);
+    const puntos = [de];
+    if (dx && dy && dx !== dy) puntos.push(dx > dy ? [a[0], de[1]] : [de[0], a[1]]);
+    // Sale desde el borde de la pieza para no taparla.
+    const sig = puntos[1] || a;
+    const tramo = Math.hypot(sig[0] - de[0], sig[1] - de[1]);
+    puntos[0] = [de[0] + ((sig[0] - de[0]) / tramo) * 0.42, de[1] + ((sig[1] - de[1]) / tramo) * 0.42];
+    const previo = puntos.at(-1);
+    const largo = Math.hypot(a[0] - previo[0], a[1] - previo[1]);
+    const u = [(a[0] - previo[0]) / largo, (a[1] - previo[1]) / largo];
+    const base = [a[0] - u[0] * 0.42, a[1] - u[1] * 0.42];
+    const punta = [a, [base[0] - u[1] * 0.26, base[1] + u[0] * 0.26], [base[0] + u[1] * 0.26, base[1] - u[0] * 0.26]];
+    return `<g class="${captura ? "captura" : "paso"}"><polyline points="${[...puntos, base].join(" ")}"/><polygon points="${punta.join(" ")}"/></g>`;
+  });
+  return `<svg class="flechas" viewBox="0 0 8 8" aria-hidden="true">${trazos.join("")}</svg>`;
 }
 
 function pintarFinal(texto) {
