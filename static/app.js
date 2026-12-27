@@ -119,7 +119,7 @@ function pintarIndice() {
   const n = lecciones.filter((l) => vistas.has(l.id)).length;
   $("avance").max = total;
   $("avance").value = n;
-  $("avanceTexto").textContent = `${n} de ${total} lecciones`;
+  $("avanceTexto").textContent = `${n} de ${total}`;
 }
 
 function irA(i, moverVista = true) {
@@ -198,14 +198,9 @@ function abrirActividad(n) {
   $("orden").textContent = datos.orden;
   $("controles").replaceChildren();
   $("jugadas").replaceChildren();
-  $("quiz").replaceChildren();
   $("coronar").hidden = true;
-  $("zonaTablero").hidden = datos.tipo === "quiz";
-  $("mensaje").hidden = datos.tipo === "quiz";
   decir("");
 
-  if (datos.tipo === "quiz") return pintarQuiz(datos.preguntas);
-  if (datos.tipo === "casillas") return iniciarCasillas();
   if (datos.tipo === "partida") prepararPartida();
   else $("controles").append(boton("Reiniciar", () => abrirActividad(act.n)));
   cargarPosicion(datos.fen);
@@ -222,6 +217,7 @@ async function cargarPosicion(fen) {
       act.pila = [{ pos, san: null, ultima: [] }];
       estadoPartida();
     }
+    if (act.datos.tipo === "estrellas") act.elegida = pos.jugadas[0]?.de;
     pintarTablero();
   } catch {
     sinConexion();
@@ -274,7 +270,6 @@ $("tablero").addEventListener("keydown", (e) => {
 });
 
 function tocar(nombre) {
-  if (act.datos.tipo === "casillas") return tocarCasilla(nombre);
   if (act.ocupado || !act.pos) return;
   $("coronar").hidden = true;
 
@@ -352,8 +347,10 @@ async function trasEstrella(casilla) {
   act.ocupado = false;
   if (!act.metas.size) {
     act.ocupado = true;
-    decir(`¡Todas las estrellas en ${act.movidas} jugadas! Pasa a la siguiente lección.`, "bien");
+    decir("¡Muy bien! Ya sabes moverla.", "bien");
+    ofrecerSiguiente();
   } else {
+    act.elegida = casilla;
     const faltan = act.metas.size === 1 ? "Falta 1 estrella." : `Faltan ${act.metas.size} estrellas.`;
     decir(gano ? `¡Muy bien! ${faltan}` : `${faltan} Si te atascas, pulsa Reiniciar.`, gano ? "bien" : "");
   }
@@ -376,7 +373,10 @@ function trasReto(antes) {
 
   act.ocupado = true;
   pintarTablero();
-  if (logrado) return decir(exito, "bien");
+  if (logrado) {
+    ofrecerSiguiente();
+    return decir(exito, "bien");
+  }
   decir("Es legal, pero no es lo que pide el reto. " + pista, "mal");
   const turno = turnoCarga;
   setTimeout(() => {
@@ -388,33 +388,10 @@ function trasReto(antes) {
   }, 1100);
 }
 
-// ---------- Encontrar casillas ----------
-function iniciarCasillas() {
-  act.aciertos = 0;
-  act.meta = null;
-  $("controles").append(boton("Empezar de nuevo", () => abrirActividad(act.n)));
-  nuevaCasilla();
-  pintarTablero();
-}
-function nuevaCasilla() {
-  let c;
-  do c = nombreCasilla(Math.floor(Math.random() * 64)); while (c === act.meta);
-  act.meta = c;
-  $("orden").textContent = `Toca la casilla ${c}  (${act.aciertos} de ${act.datos.cuantas})`;
-}
-function tocarCasilla(nombre) {
-  if (act.aciertos >= act.datos.cuantas) return;
-  if (nombre !== act.meta) return decir(`Esa es ${nombre}. Busca la columna ${act.meta[0]} y la fila ${act.meta[1]}.`, "mal");
-  act.aciertos++;
-  act.ultima = [nombre];
-  if (act.aciertos < act.datos.cuantas) {
-    decir("¡Correcto!", "bien");
-    nuevaCasilla();
-  } else {
-    $("orden").textContent = `${act.aciertos} de ${act.datos.cuantas}`;
-    decir("¡Ya sabes leer el tablero! Pasa a la siguiente lección.", "bien");
-  }
-  pintarTablero();
+function ofrecerSiguiente() {
+  const b = boton("Siguiente →", () => irA(actual + 1), "boton");
+  $("controles").append(b);
+  b.focus({ preventScroll: true });
 }
 
 // ---------- Partida ----------
@@ -495,39 +472,6 @@ function deshacerJugada() {
   $("coronar").hidden = true;
   estadoPartida();
   pintarTablero();
-}
-
-// ---------- Preguntas ----------
-function pintarQuiz(preguntas) {
-  let hechas = 0;
-  let bien = 0;
-  const resultado = document.createElement("p");
-  resultado.className = "mensaje";
-  resultado.setAttribute("role", "status");
-  const bloques = preguntas.map((q) => {
-    const campo = document.createElement("fieldset");
-    const titulo = document.createElement("legend");
-    titulo.textContent = q.p;
-    const explica = document.createElement("p");
-    explica.className = "mensaje";
-    explica.setAttribute("role", "status");
-    const opciones = q.o.map((texto, i) => boton(texto, () => {
-      opciones.forEach((o) => { o.disabled = true; });
-      opciones[q.c].classList.add("bien");
-      const acerto = i === q.c;
-      if (!acerto) opciones[i].classList.add("mal");
-      explica.textContent = (acerto ? "¡Correcto! " : "Casi. ") + q.e;
-      explica.classList.add(acerto ? "bien" : "mal");
-      bien += acerto;
-      if (++hechas === preguntas.length) {
-        resultado.textContent = `Acertaste ${bien} de ${preguntas.length}. ${bien >= 6 ? "¡Ya puedes jugar!" : "Repasa lo que falló y vuelve a intentarlo."}`;
-        resultado.append(document.createElement("br"), boton("Repetir preguntas", () => abrirActividad(act.n)));
-      }
-    }, "opcion"));
-    campo.append(titulo, ...opciones, explica);
-    return campo;
-  });
-  $("quiz").replaceChildren(...bloques, resultado);
 }
 
 // ---------- Arranque ----------

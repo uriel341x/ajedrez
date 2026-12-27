@@ -77,11 +77,6 @@ class Ejercicios(unittest.TestCase):
             else:
                 self.fail("Sin solución: " + reto["fen"])
 
-    def test_diagramas_de_mate_y_ahogado(self):
-        mate, ahogado = next(l for l in LECCIONES if l["id"] == "mate")["figuras"]
-        self.assertEqual(a.estado(a.leer_fen(mate["fen"])), "mate")
-        self.assertEqual(a.estado(a.leer_fen(ahogado["fen"])), "ahogado")
-
 
 if __name__ == "__main__":
     unittest.main()

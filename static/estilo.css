@@ -149,16 +149,12 @@ select { font: inherit; padding: 7px 10px; border: 2px solid var(--frambuesa); b
 
 .jugadas { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; margin: 14px 0 0; list-style: none; max-height: 110px; overflow: auto; font-variant-numeric: tabular-nums; }
 
-fieldset { border: 0; padding: 0; margin: 0 0 22px; }
-legend { font-weight: 800; margin-bottom: 8px; padding: 0; }
-.opcion { display: block; width: 100%; margin-bottom: 6px; text-align: left; border-radius: 12px; border-color: #a81e5566; background: #fff; color: var(--vino); font-weight: 600; }
-.opcion:hover:not(:disabled) { border-color: var(--frambuesa); }
-.opcion.bien { background: #d8f3e2; border-color: #0f6b3f; }
-.opcion.mal { background: #ffd9df; border-color: #a30d2d; }
-.opcion:disabled { cursor: default; }
-
 .pasos { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; }
 .pasos button:disabled { visibility: hidden; }
+
+.lectura p { font-size: 1.2rem; }
+.casilla svg.estrella { animation: brillo 1.2s ease-in-out infinite alternate; }
+@keyframes brillo { to { transform: scale(1.15) rotate(12deg); } }
 
 .final {
   position: relative; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 24px;
